@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "id.medsync.app.medsync"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
