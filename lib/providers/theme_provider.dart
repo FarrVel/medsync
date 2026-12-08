@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ThemeProvider extends ChangeNotifier {
   // PRD FR-11: initial theme follows system setting and is not persisted in v1.0.
