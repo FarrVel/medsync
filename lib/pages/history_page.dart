@@ -254,13 +254,13 @@ class HistoryPage extends StatelessWidget {
 
                       final Color badgeBg;
                       final Color badgeFg;
-                      final String symbol;
+                      final IconData badgeIcon;
                       final String subtitleText;
 
                       if (isRestock) {
                         badgeBg = const Color(0xFFD7DF23);
                         badgeFg = const Color(0xFF262B00);
-                        symbol = '+';
+                        badgeIcon = Icons.add_rounded;
                         subtitleText =
                             'Restock +${Medicine.formatQuantity(log.amount)} $unit';
                       } else if (isTaken) {
@@ -270,7 +270,7 @@ class HistoryPage extends StatelessWidget {
                         badgeFg = isDark
                             ? const Color(0xFF8FF3E8)
                             : const Color(0xFF00594F);
-                        symbol = '✓';
+                        badgeIcon = Icons.check_rounded;
                         subtitleText =
                             'Sudah Diminum (-${Medicine.formatQuantity(log.amount)} $unit)';
                       } else {
@@ -280,7 +280,7 @@ class HistoryPage extends StatelessWidget {
                         badgeFg = isDark
                             ? const Color(0xFFD0CFCD)
                             : const Color(0xFF4A4947);
-                        symbol = '✕';
+                        badgeIcon = Icons.close_rounded;
                         subtitleText = 'Terlewat (stok tidak berkurang)';
                       }
 
@@ -304,13 +304,10 @@ class HistoryPage extends StatelessWidget {
                                 color: badgeBg,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-                              child: Text(
-                                symbol,
-                                style: TextStyle(
-                                  color: badgeFg,
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                              child: Icon(
+                                badgeIcon,
+                                color: badgeFg,
+                                size: 18,
                               ),
                             ),
                             const SizedBox(width: 12),

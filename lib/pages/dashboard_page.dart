@@ -296,46 +296,51 @@ class DashboardPage extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: filterItems.map((item) {
-                      final isSelected =
-                          scheduleProvider.scheduleStatusFilter == item.value;
-                      return InkWell(
-                        borderRadius: BorderRadius.circular(22),
-                        onTap: () {
-                          scheduleProvider.setScheduleStatusFilter(item.value);
-                        },
-                        child: Container(
-                          height: 44,
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          alignment: Alignment.center,
-                          constraints: const BoxConstraints(minWidth: 56),
-                          decoration: BoxDecoration(
-                            color: isSelected
-                                ? MedSyncColors.tealPrimary
-                                : theme.colorScheme.surface,
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: filterItems.map((item) {
+                        final isSelected =
+                            scheduleProvider.scheduleStatusFilter == item.value;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: InkWell(
                             borderRadius: BorderRadius.circular(22),
-                            border: Border.all(
-                              color: isSelected
-                                  ? MedSyncColors.tealPrimary
-                                  : theme.colorScheme.outlineVariant,
+                            onTap: () {
+                              scheduleProvider
+                                  .setScheduleStatusFilter(item.value);
+                            },
+                            child: Container(
+                              height: 44,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 16),
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: isSelected
+                                    ? MedSyncColors.tealPrimary
+                                    : theme.colorScheme.surface,
+                                borderRadius: BorderRadius.circular(22),
+                                border: Border.all(
+                                  color: isSelected
+                                      ? MedSyncColors.tealPrimary
+                                      : theme.colorScheme.outlineVariant,
+                                ),
+                              ),
+                              child: Text(
+                                item.label,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: isSelected
+                                      ? MedSyncColors.onTealPrimary
+                                      : theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
                             ),
                           ),
-                          child: Text(
-                            item.label,
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              color: isSelected
-                                  ? MedSyncColors.onTealPrimary
-                                  : theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
+                        );
+                      }).toList(),
+                    ),
                   ),
                   const SizedBox(height: 12),
 
