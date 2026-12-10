@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../main.dart';
 import '../models/medicine.dart';
 import '../models/schedule.dart';
 import '../providers/medicine_provider.dart';
@@ -30,6 +31,7 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
   final _restockController = TextEditingController();
 
   late String _currentStockStatus;
+  late double _displayStock;
   String? _selectedDrugCategory;
   String? _selectedCategory;
   String? _selectedUsageRule;
@@ -56,6 +58,7 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
     _minStockController =
         TextEditingController(text: Medicine.formatQuantity(med.minStock));
 
+    _displayStock = med.stock;
     _currentStockStatus = med.stockStatus;
     _selectedDrugCategory = med.drugCategory;
     _selectedCategory = med.category;
@@ -99,6 +102,59 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
     super.dispose();
   }
 
+  InputDecoration _fieldDecoration(
+    ThemeData theme, {
+    String? hintText,
+    String? errorText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(
+        fontSize: 14,
+        color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.75),
+      ),
+      errorText: errorText,
+      suffixIcon: suffixIcon,
+      filled: true,
+      fillColor: theme.colorScheme.surface,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: theme.colorScheme.outline),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: MedSyncColors.tealPrimary,
+          width: 1.6,
+        ),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: theme.colorScheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: theme.colorScheme.error, width: 1.6),
+      ),
+    );
+  }
+
+  Widget _fieldLabel(ThemeData theme, String text) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleQuickRestock() async {
     final raw = _restockController.text.trim().replaceAll(',', '.');
     if (raw.isEmpty) {
@@ -131,12 +187,13 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
       final updated = medicineProvider.medicines.firstWhere(
         (m) => m.id == widget.medicine.id,
         orElse: () => widget.medicine.copyWith(
-          stock: widget.medicine.stock + amount,
+          stock: _displayStock + amount,
         ),
       );
 
       if (!mounted) return;
       setState(() {
+        _displayStock = updated.stock;
         _stockController.text = Medicine.formatQuantity(updated.stock);
         _currentStockStatus = updated.stockStatus;
         _restockController.clear();
@@ -260,6 +317,7 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus Jadwal'),
@@ -289,6 +347,7 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
           FilledButton(
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(ctx).colorScheme.error,
+              foregroundColor: Theme.of(ctx).colorScheme.onError,
             ),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Hapus Permanen'),
@@ -438,372 +497,534 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Edit Obat & Restock'),
-        actions: [
-          IconButton(
-            tooltip: 'Hapus Obat',
-            icon: Icon(
-              Icons.delete_outline,
-              color: theme.colorScheme.error,
-            ),
-            onPressed: _confirmDeleteMedicine,
-          ),
-        ],
-      ),
-      body: _isLoadingSchedules
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                // Quick Restock Section (FR-07 & PRD 5.4)
-                Card(
-                  elevation: 0,
-                  color: theme.colorScheme.secondaryContainer.withValues(
-                    alpha: 0.65,
+      body: SafeArea(
+        child: _isLoadingSchedules
+            ? const Center(child: CircularProgressIndicator())
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+                children: [
+                  // Header
+                  Row(
+                    children: [
+                      InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          width: 44,
+                          height: 44,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.surface,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(
+                            Icons.arrow_back_rounded,
+                            size: 20,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          'Edit Obat & Restock',
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _confirmDeleteMedicine,
+                        child: Text(
+                          'Hapus',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.error,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                  const SizedBox(height: 16),
+
+                  // Quick Restock Card (#696866 + white text + #D7DF23 button)
+                  Card(
+                    elevation: 0,
+                    margin: EdgeInsets.zero,
+                    color: const Color(0xFF696866),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text(
+                                'Restock Cepat',
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              StockStatusChip(status: _currentStockStatus),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'Stok sekarang ${Medicine.formatQuantity(_displayStock)} ${widget.medicine.unitLabel}. Penambahan otomatis tercatat di riwayat.',
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: Colors.white,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _restockController,
+                                  keyboardType:
+                                      const TextInputType.numberWithOptions(
+                                    decimal: true,
+                                  ),
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: theme.colorScheme.onSurface,
+                                  ),
+                                  decoration: InputDecoration(
+                                    hintText: 'Jumlah tambahan',
+                                    hintStyle: TextStyle(
+                                      fontSize: 14,
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                    filled: true,
+                                    fillColor: theme.colorScheme.surface,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 13,
+                                    ),
+                                    border: OutlineInputBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                      borderSide: BorderSide.none,
+                                    ),
+                                    errorText: _restockError,
+                                    errorStyle: const TextStyle(
+                                      color: Color(0xFFFFD54F),
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              SizedBox(
+                                height: 48,
+                                child: ElevatedButton.icon(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFD7DF23),
+                                    foregroundColor: const Color(0xFF262B00),
+                                    elevation: 0,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 18,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: _isRestocking
+                                      ? null
+                                      : _handleQuickRestock,
+                                  icon: const Icon(Icons.add, size: 18),
+                                  label: const Text(
+                                    'Restock',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
+                  const SizedBox(height: 18),
+
+                  Form(
+                    key: _formKey,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Restock Cepat',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            StockStatusChip(status: _currentStockStatus),
-                          ],
+                        _fieldLabel(theme, 'Nama Obat *'),
+                        TextFormField(
+                          controller: _nameController,
+                          textCapitalization: TextCapitalization.words,
+                          style: const TextStyle(fontSize: 14),
+                          decoration: _fieldDecoration(theme),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Nama obat wajib diisi.';
+                            }
+                            return null;
+                          },
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Tambahkan stok pembelian ulang dan catat otomatis ke riwayat Restock.',
-                          style: theme.textTheme.bodySmall,
+                        const SizedBox(height: 14),
+
+                        _fieldLabel(theme, 'Golongan Obat *'),
+                        DropdownButtonFormField<String>(
+                          initialValue: _selectedDrugCategory,
+                          isExpanded: true,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontFamily: 'Plus Jakarta Sans',
+                            color: theme.colorScheme.onSurface,
+                          ),
+                          decoration: _fieldDecoration(
+                            theme,
+                            errorText: _drugCategoryError,
+                          ),
+                          items: DrugCategories.values
+                              .map(
+                                (cat) => DropdownMenuItem(
+                                  value: cat,
+                                  child: Row(
+                                    children: [
+                                      DrugCategoryBadge(
+                                        drugCategory: cat,
+                                        size: 18,
+                                        showBorder: false,
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(cat),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            setState(() {
+                              _selectedDrugCategory = val;
+                              _drugCategoryError = null;
+                            });
+                          },
                         ),
-                        const SizedBox(height: 10),
+                        const SizedBox(height: 14),
+
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Expanded(
-                              child: TextField(
-                                controller: _restockController,
-                                keyboardType:
-                                    const TextInputType.numberWithOptions(
-                                  decimal: true,
-                                ),
-                                decoration: InputDecoration(
-                                  labelText: 'Jumlah Tambahan Stok',
-                                  hintText: 'Contoh: 10',
-                                  isDense: true,
-                                  filled: true,
-                                  fillColor: theme.colorScheme.surface,
-                                  border: const OutlineInputBorder(),
-                                  errorText: _restockError,
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _fieldLabel(theme, 'Kategori Sediaan *'),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _selectedCategory,
+                                    isExpanded: true,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontFamily: 'Plus Jakarta Sans',
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                    decoration: _fieldDecoration(theme),
+                                    items: DosageForms.values
+                                        .map(
+                                          (item) => DropdownMenuItem(
+                                            value: item,
+                                            child: Text(item),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) =>
+                                        setState(() => _selectedCategory = val),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(width: 10),
-                            SizedBox(
-                              height: 48,
-                              child: ElevatedButton.icon(
-                                onPressed:
-                                    _isRestocking ? null : _handleQuickRestock,
-                                icon: const Icon(Icons.add_shopping_cart),
-                                label: const Text('Restock'),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _fieldLabel(theme, 'Aturan Pakai *'),
+                                  DropdownButtonFormField<String>(
+                                    initialValue: _selectedUsageRule,
+                                    isExpanded: true,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontFamily: 'Plus Jakarta Sans',
+                                      color: theme.colorScheme.onSurface,
+                                    ),
+                                    decoration: _fieldDecoration(theme),
+                                    items: UsageRules.values
+                                        .map(
+                                          (item) => DropdownMenuItem(
+                                            value: item,
+                                            child: Text(item),
+                                          ),
+                                        )
+                                        .toList(),
+                                    onChanged: (val) => setState(
+                                      () => _selectedUsageRule = val,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
                         ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Form(
-                  key: _formKey,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      TextFormField(
-                        controller: _nameController,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: const InputDecoration(
-                          labelText: 'Nama Obat *',
-                          prefixIcon: Icon(Icons.medication_outlined),
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Nama obat wajib diisi.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      Text(
-                        'Golongan Obat *',
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: DrugCategories.values.map((cat) {
-                          final selected = _selectedDrugCategory == cat;
-                          return ChoiceChip(
-                            avatar:
-                                DrugCategoryBadge(drugCategory: cat, size: 18),
-                            label: Text(cat),
-                            selected: selected,
-                            onSelected: (val) {
-                              setState(() {
-                                _selectedDrugCategory = val ? cat : null;
-                                if (_selectedDrugCategory != null) {
-                                  _drugCategoryError = null;
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                      if (_drugCategoryError != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _drugCategoryError!,
-                          style: TextStyle(
-                            color: theme.colorScheme.error,
-                            fontSize: 12,
+                        const SizedBox(height: 14),
+
+                        _fieldLabel(theme, 'Dosis per Konsumsi *'),
+                        TextFormField(
+                          controller: _doseController,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
                           ),
+                          style: const TextStyle(fontSize: 14),
+                          decoration: _fieldDecoration(theme),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Dosis wajib diisi.';
+                            }
+                            final parsed = double.tryParse(
+                              value.trim().replaceAll(',', '.'),
+                            );
+                            if (parsed == null) {
+                              return 'Dosis harus berupa angka.';
+                            }
+                            if (parsed <= 0) {
+                              return 'Dosis harus lebih dari 0.';
+                            }
+                            return null;
+                          },
                         ),
-                      ],
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedCategory,
-                              decoration: const InputDecoration(
-                                labelText: 'Kategori Sediaan *',
-                                border: OutlineInputBorder(),
-                              ),
-                              items: DosageForms.values
-                                  .map(
-                                    (item) => DropdownMenuItem(
-                                      value: item,
-                                      child: Text(item),
+                        const SizedBox(height: 14),
+
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _fieldLabel(theme, 'Jumlah Stok *'),
+                                  TextFormField(
+                                    controller: _stockController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
                                     ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _selectedCategory = val),
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: DropdownButtonFormField<String>(
-                              initialValue: _selectedUsageRule,
-                              decoration: const InputDecoration(
-                                labelText: 'Aturan Pakai *',
-                                border: OutlineInputBorder(),
+                                    style: const TextStyle(fontSize: 14),
+                                    decoration: _fieldDecoration(theme),
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.trim().isEmpty) {
+                                        return 'Stok wajib diisi.';
+                                      }
+                                      final parsed = double.tryParse(
+                                        value.trim().replaceAll(',', '.'),
+                                      );
+                                      if (parsed == null) {
+                                        return 'Harus berupa angka.';
+                                      }
+                                      if (parsed < 0) {
+                                        return 'Tidak boleh negatif.';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ],
                               ),
-                              items: UsageRules.values
-                                  .map(
-                                    (item) => DropdownMenuItem(
-                                      value: item,
-                                      child: Text(item),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _fieldLabel(theme, 'Batas Minimum *'),
+                                  TextFormField(
+                                    controller: _minStockController,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
                                     ),
-                                  )
-                                  .toList(),
-                              onChanged: (val) =>
-                                  setState(() => _selectedUsageRule = val),
+                                    style: const TextStyle(fontSize: 14),
+                                    decoration: _fieldDecoration(theme),
+                                    validator: (value) {
+                                      if (value == null ||
+                                          value.trim().isEmpty) {
+                                        return 'Wajib diisi.';
+                                      }
+                                      final parsed = double.tryParse(
+                                        value.trim().replaceAll(',', '.'),
+                                      );
+                                      if (parsed == null) {
+                                        return 'Harus berupa angka.';
+                                      }
+                                      if (parsed < 0) {
+                                        return 'Tidak boleh negatif.';
+                                      }
+                                      return null;
+                                    },
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        _fieldLabel(theme, 'Tanggal Kedaluwarsa *'),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: _pickExpiryDate,
+                          child: InputDecorator(
+                            decoration: _fieldDecoration(
+                              theme,
+                              errorText: _expiryDateError,
+                              suffixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                size: 18,
+                              ),
+                            ),
+                            child: Text(
+                              _selectedExpiryDate == null
+                                  ? 'Pilih tanggal kedaluwarsa'
+                                  : DateFormat('dd MMM yyyy')
+                                      .format(_selectedExpiryDate!),
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: theme.colorScheme.onSurface,
+                              ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _doseController,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
                         ),
-                        decoration: const InputDecoration(
-                          labelText: 'Dosis per Konsumsi *',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Dosis wajib diisi.';
-                          }
-                          final parsed = double.tryParse(
-                            value.trim().replaceAll(',', '.'),
-                          );
-                          if (parsed == null) {
-                            return 'Dosis harus berupa angka.';
-                          }
-                          if (parsed <= 0) {
-                            return 'Dosis harus lebih dari 0.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextFormField(
-                              controller: _stockController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
+                        const SizedBox(height: 18),
+
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Jadwal Jam Minum *',
+                              style: TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                color: theme.colorScheme.onSurface,
                               ),
-                              decoration: const InputDecoration(
-                                labelText: 'Jumlah Stok *',
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Stok wajib diisi.';
-                                }
-                                final parsed = double.tryParse(
-                                  value.trim().replaceAll(',', '.'),
-                                );
-                                if (parsed == null) {
-                                  return 'Harus berupa angka.';
-                                }
-                                if (parsed < 0) {
-                                  return 'Tidak boleh negatif.';
-                                }
-                                return null;
-                              },
                             ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: TextFormField(
-                              controller: _minStockController,
-                              keyboardType:
-                                  const TextInputType.numberWithOptions(
-                                decimal: true,
+                            SizedBox(
+                              height: 44,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: MedSyncColors.limeAccent,
+                                  foregroundColor: MedSyncColors.onLimeAccent,
+                                  elevation: 0,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                ),
+                                onPressed: _addScheduleTime,
+                                child: const Text(
+                                  '+ Tambah Jam',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
-                              decoration: const InputDecoration(
-                                labelText: 'Batas Minimum *',
-                                border: OutlineInputBorder(),
-                              ),
-                              validator: (value) {
-                                if (value == null || value.trim().isEmpty) {
-                                  return 'Wajib diisi.';
-                                }
-                                final parsed = double.tryParse(
-                                  value.trim().replaceAll(',', '.'),
-                                );
-                                if (parsed == null) {
-                                  return 'Harus berupa angka.';
-                                }
-                                if (parsed < 0) {
-                                  return 'Tidak boleh negatif.';
-                                }
-                                return null;
-                              },
                             ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      InkWell(
-                        borderRadius: BorderRadius.circular(8),
-                        onTap: _pickExpiryDate,
-                        child: InputDecorator(
-                          decoration: InputDecoration(
-                            labelText: 'Tanggal Kedaluwarsa *',
-                            border: const OutlineInputBorder(),
-                            prefixIcon: const Icon(Icons.event_outlined),
-                            errorText: _expiryDateError,
-                          ),
-                          child: Text(
-                            _selectedExpiryDate == null
-                                ? 'Pilih tanggal kedaluwarsa'
-                                : DateFormat('dd MMMM yyyy')
-                                    .format(_selectedExpiryDate!),
-                          ),
+                          ],
                         ),
-                      ),
-                      const SizedBox(height: 22),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
+                        if (_schedulesError != null) ...[
+                          const SizedBox(height: 6),
                           Text(
-                            'Jadwal Jam Minum *',
-                            style: theme.textTheme.titleSmall?.copyWith(
-                              fontWeight: FontWeight.bold,
+                            _schedulesError!,
+                            style: TextStyle(
+                              color: theme.colorScheme.error,
+                              fontSize: 12,
                             ),
-                          ),
-                          FilledButton.tonalIcon(
-                            onPressed: _addScheduleTime,
-                            icon: const Icon(Icons.add_alarm),
-                            label: const Text('Tambah Jam'),
                           ),
                         ],
-                      ),
-                      if (_schedulesError != null) ...[
-                        const SizedBox(height: 6),
-                        Text(
-                          _schedulesError!,
-                          style: TextStyle(
-                            color: theme.colorScheme.error,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                      ...List.generate(_schedules.length, (index) {
-                        final item = _schedules[index];
-                        return Card(
-                          elevation: 0,
-                          margin: const EdgeInsets.only(bottom: 8),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            side: BorderSide(
-                              color: theme.colorScheme.outlineVariant,
+                        const SizedBox(height: 10),
+
+                        ...List.generate(_schedules.length, (index) {
+                          final item = _schedules[index];
+                          return Container(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 10,
                             ),
-                          ),
-                          child: ListTile(
-                            leading: IconButton(
-                              tooltip: 'Ubah Jam',
-                              icon: const Icon(Icons.access_time_filled),
-                              onPressed: () => _editScheduleTime(index),
+                            decoration: BoxDecoration(
+                              color: theme.colorScheme.surface,
+                              borderRadius: BorderRadius.circular(16),
                             ),
-                            title: Text(
-                              'Pukul ${item.time}',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            subtitle: Text(
-                              item.reminderEnabled
-                                  ? 'Pengingat aktif'
-                                  : 'Pengingat nonaktif',
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
+                            child: Row(
                               children: [
-                                Switch(
+                                InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => _editScheduleTime(index),
+                                  child: Container(
+                                    height: 44,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                    ),
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: MedSyncColors.cyanTime,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      item.time,
+                                      style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w800,
+                                        color: MedSyncColors.onTealPrimary,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    item.reminderEnabled
+                                        ? 'Pengingat aktif'
+                                        : 'Pengingat nonaktif',
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color:
+                                          theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                                Checkbox(
                                   value: item.reminderEnabled,
+                                  activeColor: MedSyncColors.tealPrimary,
+                                  checkColor: MedSyncColors.onTealPrimary,
                                   onChanged: (val) {
-                                    setState(() => item.reminderEnabled = val);
+                                    setState(() {
+                                      item.reminderEnabled = val ?? true;
+                                    });
                                   },
                                 ),
                                 IconButton(
-                                  tooltip: 'Hapus Jadwal Ini',
+                                  tooltip: 'Hapus jadwal ${item.time}',
                                   icon: Icon(
-                                    Icons.delete_outline,
+                                    Icons.close_rounded,
                                     color: theme.colorScheme.error,
                                   ),
                                   onPressed: () =>
@@ -811,30 +1032,38 @@ class _EditMedicinePageState extends State<EditMedicinePage> {
                                 ),
                               ],
                             ),
-                          ),
-                        );
-                      }),
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: theme.colorScheme.primary,
-                            foregroundColor: theme.colorScheme.onPrimary,
-                          ),
-                          onPressed: _isSaving ? null : _saveChanges,
-                          icon: const Icon(Icons.save_outlined),
-                          label: Text(
-                            _isSaving ? 'Menyimpan...' : 'Simpan Perubahan',
+                          );
+                        }),
+
+                        const SizedBox(height: 18),
+                        SizedBox(
+                          width: double.infinity,
+                          height: 54,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: MedSyncColors.tealPrimary,
+                              foregroundColor: MedSyncColors.onTealPrimary,
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            onPressed: _isSaving ? null : _saveChanges,
+                            child: Text(
+                              _isSaving ? 'Menyimpan...' : 'Simpan Perubahan',
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
-            ),
+                ],
+              ),
+      ),
     );
   }
 }

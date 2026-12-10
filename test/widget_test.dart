@@ -296,7 +296,7 @@ void main() {
       );
 
       expect(find.text('K'), findsOneWidget);
-      expect(find.text('Stok Menipis'), findsOneWidget);
+      expect(find.text('Menipis'), findsOneWidget);
     },
   );
 }

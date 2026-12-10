@@ -168,15 +168,16 @@ class ScheduleProvider extends ChangeNotifier {
       endDate: todayStr,
     );
 
+    const weekdayLabels = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
     final points = <DailyCompliancePoint>[];
     for (var i = 6; i >= 0; i--) {
       final date = today.subtract(Duration(days: i));
       final dateStr = DateFormat('yyyy-MM-dd').format(date);
-      final label = DateFormat('dd/MM').format(date);
+      final dayName = weekdayLabels[date.weekday - 1];
       points.add(
         DailyCompliancePoint(
           date: dateStr,
-          shortLabel: i == 0 ? 'Hari Ini' : label,
+          shortLabel: dayName,
           takenCount: takenByDate[dateStr] ?? 0,
           totalSchedules: totalSchedules,
         ),

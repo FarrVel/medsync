@@ -1,6 +1,7 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 
+import '../main.dart';
 import '../models/medicine.dart';
 import 'drug_category_badge.dart';
 
@@ -25,117 +26,139 @@ class MedicineCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isDark = theme.brightness == Brightness.dark;
     final daysLeft = medicine.daysUntilExpiry();
     final expiryWarning = daysLeft <= 30;
+    final linkColor = MedSyncColors.linkOf(context);
+    final summaryBoxBg =
+        isDark ? MedSyncColors.darkBg : MedSyncColors.lightBg;
 
-    return Card(
-      elevation: 0,
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.7),
-        ),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                DrugCategoryBadge(
-                  drugCategory: medicine.drugCategory,
-                  size: 26,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              DrugCategoryBadge(
+                drugCategory: medicine.drugCategory,
+                size: 24,
+                showBorder: false,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      medicine.name,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${DrugCategoryBadge.shortLabel(medicine.drugCategory)} • ${medicine.category} • ${medicine.usageRule}',
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
+              ),
+              const SizedBox(width: 8),
+              StockStatusChip(status: medicine.stockStatus),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: summaryBoxBg,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        medicine.name,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${medicine.drugCategory} • ${medicine.category} • ${medicine.usageRule}',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
+                  child: _InfoColumn(
+                    label: 'Sisa Stok',
+                    value:
+                        '${Medicine.formatQuantity(medicine.stock)} ${medicine.unitLabel}',
                   ),
                 ),
-                StockStatusChip(status: medicine.stockStatus),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.surfaceContainerHighest.withValues(
-                  alpha: 0.55,
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _InfoColumn(
+                    label: 'Dosis',
+                    value:
+                        '${Medicine.formatQuantity(medicine.dose)} ${medicine.unitLabel}',
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _InfoColumn(
-                      label: 'Sisa Stok',
-                      value:
-                          '${Medicine.formatQuantity(medicine.stock)} ${medicine.unitLabel}',
-                      subValue:
-                          'Min. ${Medicine.formatQuantity(medicine.minStock)}',
-                    ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _InfoColumn(
+                    label: 'Kedaluwarsa',
+                    value: _formattedExpiry(medicine.expiryDate),
+                    highlightError: expiryWarning,
                   ),
-                  Expanded(
-                    child: _InfoColumn(
-                      label: 'Dosis Minum',
-                      value:
-                          '${Medicine.formatQuantity(medicine.dose)} ${medicine.unitLabel}',
-                      subValue: medicine.usageRule,
-                    ),
-                  ),
-                  Expanded(
-                    child: _InfoColumn(
-                      label: 'Kedaluwarsa',
-                      value: _formattedExpiry(medicine.expiryDate),
-                      subValue: daysLeft < 0
-                          ? 'Sudah lewat!'
-                          : (expiryWarning ? '$daysLeft hari lagi' : 'Aman'),
-                      highlightError: expiryWarning,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton.icon(
-                  onPressed: onEditOrRestock,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                  label: const Text('Edit & Restock'),
-                ),
-                const SizedBox(width: 6),
-                TextButton.icon(
-                  onPressed: onDelete,
-                  style: TextButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                  ),
-                  icon: const Icon(Icons.delete_outline, size: 18),
-                  label: const Text('Hapus'),
                 ),
               ],
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: [
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onEditOrRestock,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'Edit & Restock',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: linkColor,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              InkWell(
+                borderRadius: BorderRadius.circular(8),
+                onTap: onDelete,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    'Hapus',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.error,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -144,13 +167,11 @@ class MedicineCard extends StatelessWidget {
 class _InfoColumn extends StatelessWidget {
   final String label;
   final String value;
-  final String subValue;
   final bool highlightError;
 
   const _InfoColumn({
     required this.label,
     required this.value,
-    required this.subValue,
     this.highlightError = false,
   });
 
@@ -162,25 +183,22 @@ class _InfoColumn extends StatelessWidget {
       children: [
         Text(
           label,
-          style: theme.textTheme.labelSmall?.copyWith(
+          style: TextStyle(
+            fontSize: 11,
             color: theme.colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: theme.textTheme.bodyMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: highlightError ? theme.colorScheme.error : null,
-          ),
-        ),
-        Text(
-          subValue,
-          style: theme.textTheme.labelSmall?.copyWith(
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
             color: highlightError
                 ? theme.colorScheme.error
-                : theme.colorScheme.onSurfaceVariant,
+                : theme.colorScheme.onSurface,
           ),
+          overflow: TextOverflow.ellipsis,
         ),
       ],
     );
